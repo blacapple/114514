@@ -1,164 +1,197 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>祝你生日快乐</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #0f172a; /* 深色背景更能衬托蓝色荧光 */
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-        }
-
-        .content {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            font-family: "Microsoft YaHei", Arial, sans-serif;
-            padding: 20px;
-            z-index: 10; 
-            pointer-events: none;
-        }
-
-        /* 中文：大号蓝色荧光 */
-        h1 {
-            font-size: clamp(40px, 10vw, 72px);
-            color: #00f3ff;
-            margin-bottom: 10px;
-            /* 多层发光效果，打造强烈的荧光感 */
-            text-shadow: 
-                0 0 10px #00f3ff,
-                0 0 20px #00f3ff,
-                0 0 40px #00f3ff,
-                0 0 80px #00b3ff;
-            /* 可以加个轻微呼吸灯效果 */
-            animation: pulse 2s infinite alternate;
-        }
-
-        @keyframes pulse {
-            from { text-shadow: 0 0 10px #00f3ff, 0 0 20px #00f3ff, 0 0 40px #00f3ff; }
-            to { text-shadow: 0 0 20px #00f3ff, 0 0 40px #00f3ff, 0 0 80px #00f3ff, 0 0 120px #00b3ff; }
-        }
-
-        /* 英文：放在下面 */
-        h2 {
-            font-size: clamp(24px, 6vw, 40px);
-            color: #ffffff;
-            letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-        }
-
-        /* 粒子基础样式 */
-        .particle {
-            position: absolute;
-            top: -50px; 
-            pointer-events: none; 
-            z-index: 1;
-        }
-
-        /* 提示按钮 */
-        .fullscreen-btn {
-            position: absolute;
-            bottom: 40px;
-            background: rgba(0, 243, 255, 0.15);
-            color: #00f3ff;
-            padding: 10px 20px;
-            border-radius: 20px;
-            border: 1px solid #00f3ff;
-            cursor: pointer;
-            font-size: 14px;
-            z-index: 20;
-            pointer-events: auto; 
-            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
-        }
-    </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>转盘</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    background: #f6f5f2;
+    color: #191919;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+                 "Microsoft YaHei", system-ui, sans-serif;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(18px, 4vh, 34px);
+    padding: 24px;
+  }
+  .stage {
+    position: relative;
+    width: min(82vmin, 420px);
+    aspect-ratio: 1;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 20px 44px -20px rgba(0,0,0,.4);
+  }
+  .stage::before, .stage::after { content: ""; position: absolute; pointer-events: none; }
+  /* 中心轴 */
+  .stage::before {
+    top: 50%; left: 50%;
+    width: 7%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    background: #191919;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #fff;
+  }
+  /* 顶部指针 */
+  .stage::after {
+    top: -3px; left: 50%;
+    transform: translateX(-50%);
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 22px solid #191919;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.2));
+  }
+  .result {
+    margin: 0;
+    min-height: 1.7em;
+    font-size: clamp(15px, 2.2vmin, 18px);
+    letter-spacing: .02em;
+    color: #8a8780;
+    text-align: center;
+  }
+  .result b { color: #191919; font-weight: 600; }
+  button {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: #191919;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    letter-spacing: .1em;
+    padding: 13px 34px;
+    cursor: pointer;
+    transition: transform .15s ease, opacity .2s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { opacity: .35; cursor: default; }
+</style>
 </head>
 <body>
+<main>
+  <div class="stage">
+    <canvas id="wheel" role="img" aria-label="转盘，点击开始"></canvas>
+  </div>
+  <p class="result" id="result">点击转盘，交给运气</p>
+  <button id="spin" type="button">转一下</button>
+</main>
 
-    <div class="content">
-        <h1>祝你生日快乐</h1>
-        <h2>Happy Birthday</h2>
-    </div>
+<script>
+(() => {
+  // 想改选项，只改这一行
+  const items = ["火锅", "烧烤", "日料", "面食", "轻食", "随便"];
 
-    <div class="fullscreen-btn" id="fs-btn">点击进入全屏体验 👆</div>
+  const TAU = Math.PI * 2;
+  const SEG = TAU / items.length;
+  const FILLS = ["#fffdf8", "#efece5"];
 
-    <script>
-        // 替换为你指定的表情
-        const emojis = ['🎂', '💰', '💯', '🌈', '🎁', '⭐', '🎉', '🥚'];
-        
-        function createParticle() {
-            const p = document.createElement('div');
-            p.className = 'particle';
-            p.innerText = emojis[Math.floor(Math.random() * emojis.length)];
-            
-            // 横向铺满
-            p.style.left = Math.random() * 100 + 'vw';
-            
-            // 随机大小（20px 到 50px）
-            const size = Math.random() * 30 + 20;
-            p.style.fontSize = size + 'px';
-            
-            // 动态获取当前真实高度
-            const screenHeight = window.innerHeight;
-            
-            // 随机下落时间（2.5秒到 5.5秒）
-            const duration = Math.random() * 3 + 2.5;
-            p.style.animationDuration = duration + 's';
-            
-            // 随机透明度
-            p.style.opacity = Math.random() * 0.8 + 0.2; 
+  const canvas = document.getElementById("wheel");
+  const stage = canvas.parentElement;
+  const ctx = canvas.getContext("2d");
+  const btn = document.getElementById("spin");
+  const out = document.getElementById("result");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-            // 动态生成动画，保证掉落到底部
-            const randomId = Math.floor(Math.random() * 100000);
-            p.style.animation = `fallDown${randomId} ${duration}s linear forwards`;
-            
-            const style = document.createElement('style');
-            style.innerHTML = `
-                @keyframes fallDown${randomId} {
-                    to { transform: translateY(${screenHeight + 100}px) rotate(${Math.random() * 720 - 360}deg); }
-                }
-            `;
-            document.head.appendChild(style);
-            document.body.appendChild(p);
-            
-            // 动画结束后清理节点
-            setTimeout(() => {
-                p.remove();
-                style.remove(); 
-            }, duration * 1000);
-        }
-        
-        // 每 100 毫秒生成一个表情
-        setInterval(createParticle, 100);
+  let size = 0;
+  let rot = -SEG / 2;
+  let spinning = false;
 
-        // --- 全屏逻辑 ---
-        const fsBtn = document.getElementById('fs-btn');
-        fsBtn.addEventListener('click', () => {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch((err) => {
-                    console.log(`全屏失败: ${err.message}`);
-                    fsBtn.innerText = "请使用浏览器菜单全屏";
-                });
-                fsBtn.style.display = 'none'; 
-            }
-        });
-        
-        document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement) {
-                fsBtn.style.display = 'block';
-            }
-        });
-    </script>
+  function fit() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    size = stage.clientWidth;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    const r = size / 2;
+    const fs = Math.max(14, size * 0.045);
+    ctx.clearRect(0, 0, size, size);
+
+    for (let i = 0; i < items.length; i++) {
+      const start = -Math.PI / 2 + i * SEG + rot;
+
+      ctx.beginPath();
+      ctx.moveTo(r, r);
+      ctx.arc(r, r, r - 1, start, start + SEG);
+      ctx.closePath();
+      ctx.fillStyle = FILLS[i % 2];
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.07)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 文字始终保持水平，随转盘绕中心公转
+      const mid = start + SEG / 2;
+      const px = r + Math.cos(mid) * r * 0.74;
+      const py = r + Math.sin(mid) * r * 0.74;
+      ctx.fillStyle = "#191919";
+      ctx.font = `600 ${fs}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(items[i], px, py);
+    }
+  }
+
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+    btn.disabled = true;
+    out.textContent = "转起来了…";
+
+    const pick = Math.floor(Math.random() * items.length);
+    const jitter = (Math.random() - 0.5) * SEG * 0.7;
+    const delta = ((-(pick + 0.5) * SEG + jitter - rot) % TAU + TAU) % TAU;
+    const turns = reduce.matches ? 1 : 5 + Math.floor(Math.random() * 2);
+    const from = rot;
+    const to = rot + turns * TAU + delta;
+    const dur = reduce.matches ? 400 : 3600 + Math.random() * 800;
+    const t0 = performance.now();
+
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 4); // easeOutQuart
+      rot = from + (to - from) * e;
+      draw();
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      rot = to % TAU;
+      spinning = false;
+      btn.disabled = false;
+      out.innerHTML = `今天就吃 <b>${items[pick]}</b>`;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  btn.addEventListener("click", spin);
+  canvas.addEventListener("click", spin);
+  new ResizeObserver(fit).observe(stage);
+  fit();
+})();
+</script>
 </body>
 </html>
