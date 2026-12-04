@@ -2,195 +2,583 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>转盘</title>
+<!-- viewport-fit=cover：支持刘海屏，配合 env(safe-area-inset-*) 使用 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#07090a" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>康威生命游戏</title>
 <style>
-  * { box-sizing: border-box; }
+  :root {
+    --bg: #07090a;
+    --panel: #101413;
+    --line: #222927;
+    --text: #e9efea;
+    --muted: #7d8a82;
+    --alive: #63f08c;
+    --dead: #0a0d0a;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
   html, body { height: 100%; }
   body {
     margin: 0;
-    display: grid;
-    place-items: center;
-    background: #f6f5f2;
-    color: #191919;
+    /* dvh 让页面高度随手机地址栏收缩/展开而变化，避免底部被截断 */
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;                 /* 手机上是单屏应用，不整页滚动 */
+    overscroll-behavior: none;        /* 防止下拉刷新 / 橡皮筋效果 */
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    display: flex;
+    justify-content: center;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #12201a 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
                  "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;      /* 长按不弹出系统菜单 */
+    -webkit-text-size-adjust: 100%;
   }
-  main {
+
+  .app {
+    width: min(100%, 820px);
+    height: 100%;
+    min-height: 0;                    /* 允许子项在 flex 中收缩 */
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: clamp(18px, 4vh, 34px);
-    padding: 24px;
+    gap: 12px;
   }
+
+  /* ---------- 顶部信息 ---------- */
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(15px, 4.4vw, 18px);
+    font-weight: 600;
+    letter-spacing: .04em;
+  }
+  h1 span {
+    color: var(--alive);
+    font-weight: 400;
+    margin-left: 6px;
+    font-size: 12px;
+    letter-spacing: .08em;
+  }
+  .stats {
+    margin: 0;
+    font-size: clamp(11.5px, 3.2vw, 13px);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats b { color: var(--text); font-weight: 600; }
+
+  /* ---------- 控制面板 ---------- */
+  .toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: #161c1a;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;       /* 取消双击缩放等待 */
+    transition: background .18s ease, border-color .18s ease, transform .08s ease;
+    white-space: nowrap;
+  }
+  button:hover { background: #1d2623; border-color: #33403a; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: var(--alive);
+    border-color: var(--alive);
+    color: #04120a;
+    font-weight: 600;
+  }
+  button.primary:hover { background: #7cf7a1; border-color: #7cf7a1; }
+
+  .speed {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+    padding-right: 4px;
+  }
+  .speed output {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    min-width: 2ch;
+    text-align: right;
+  }
+
+  /* 滑块：加大触摸区域与圆点，手指更好拖 */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1 1 auto;
+    width: 150px;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #2a332e;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: var(--alive);
+    box-shadow: 0 0 0 4px rgba(99, 240, 140, .14);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #2a332e;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--alive);
+    box-shadow: 0 0 0 4px rgba(99, 240, 140, .14);
+  }
+
+  /* ---------- 棋盘区域 ---------- */
   .stage {
+    flex: 1 1 auto;
+    min-height: 0;                    /* 关键：让棋盘能随窗口高度收缩 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .board {
     position: relative;
-    width: min(82vmin, 420px);
-    aspect-ratio: 1;
+    width: 100%;
+    aspect-ratio: 1 / 1;              /* JS 未生效时的兜底 */
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--dead);
+    box-shadow:
+      0 24px 60px -30px rgba(0, 0, 0, .9),
+      inset 0 0 0 1px rgba(255, 255, 255, .02);
   }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    background: #fff;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 20px 44px -20px rgba(0,0,0,.4);
+    touch-action: none;               /* 拖动绘制时不滚动页面 */
+    cursor: crosshair;
   }
-  .stage::before, .stage::after { content: ""; position: absolute; pointer-events: none; }
-  /* 中心轴 */
-  .stage::before {
-    top: 50%; left: 50%;
-    width: 7%; aspect-ratio: 1;
-    transform: translate(-50%, -50%);
-    background: #191919;
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px #fff;
-  }
-  /* 顶部指针 */
-  .stage::after {
-    top: -3px; left: 50%;
-    transform: translateX(-50%);
-    border-left: 9px solid transparent;
-    border-right: 9px solid transparent;
-    border-top: 22px solid #191919;
-    filter: drop-shadow(0 2px 2px rgba(0,0,0,.2));
-  }
-  .result {
+
+  .hint {
+    flex: 0 0 auto;
     margin: 0;
-    min-height: 1.7em;
-    font-size: clamp(15px, 2.2vmin, 18px);
-    letter-spacing: .02em;
-    color: #8a8780;
+    font-size: clamp(11px, 3vw, 12.5px);
+    color: var(--muted);
     text-align: center;
+    letter-spacing: .02em;
   }
-  .result b { color: #191919; font-weight: 600; }
-  button {
-    appearance: none;
-    border: 0;
-    border-radius: 999px;
-    background: #191919;
-    color: #fff;
-    font: inherit;
-    font-size: 15px;
-    letter-spacing: .1em;
-    padding: 13px 34px;
-    cursor: pointer;
-    transition: transform .15s ease, opacity .2s ease;
+
+  /* ---------- 手机竖屏：按钮铺满一行，速度独占一行 ---------- */
+  @media (max-width: 600px) {
+    .toolbar { gap: 8px; padding: 8px; border-radius: 12px; }
+    .toolbar button {
+      flex: 1 1 0;
+      min-height: 46px;               /* 满足 44px 可点区域 */
+      padding: 0 10px;
+      font-size: 14px;
+    }
+    .speed {
+      width: 100%;
+      margin-left: 0;
+      gap: 8px;
+      min-height: 40px;
+    }
+    .speed input[type="range"] { width: auto; }
   }
-  button:hover:not(:disabled) { transform: translateY(-1px); }
-  button:active:not(:disabled) { transform: scale(.97); }
-  button:disabled { opacity: .35; cursor: default; }
+
+  /* ---------- 横屏 / 矮屏幕：压缩次要信息 ---------- */
+  @media (max-height: 560px) {
+    .hint { display: none; }
+    h1 span { display: none; }
+    .toolbar { padding: 6px 8px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <div class="stage">
-    <canvas id="wheel" role="img" aria-label="转盘，点击开始"></canvas>
+  <div class="app">
+    <header>
+      <h1>康威生命游戏<span>B3 / S23</span></h1>
+      <p class="stats">
+        第 <b id="gen">0</b> 代 · 存活 <b id="pop">0</b> · 50 × 50
+      </p>
+    </header>
+
+    <div class="toolbar">
+      <button id="toggle" class="primary" type="button" aria-pressed="false">开始</button>
+      <button id="random" type="button">随机生成</button>
+      <button id="clear" type="button">清空</button>
+      <label class="speed">
+        速度
+        <input id="speed" type="range" min="1" max="60" step="1" value="12" />
+        <output id="speedOut">12</output>
+        <span>代/秒</span>
+      </label>
+    </div>
+
+    <div class="stage">
+      <div class="board">
+        <canvas id="board" aria-label="生命游戏网格，点按或拖动可绘制细胞"></canvas>
+      </div>
+    </div>
+
+    <p class="hint">点按 / 拖动格子绘制 · 空格键开始或暂停</p>
   </div>
-  <p class="result" id="result">点击转盘，交给运气</p>
-  <button id="spin" type="button">转一下</button>
-</main>
 
 <script>
 (() => {
-  // 想改选项，只改这一行
-  const items = ["音乐", "短剧", "小说", "睡觉", "视频", "游戏"];
+  "use strict";
 
-  const TAU = Math.PI * 2;
-  const SEG = TAU / items.length;
-  const FILLS = ["#fffdf8", "#efece5"];
+  /* ============ 基础配置 ============ */
+  const COLS = 50;
+  const ROWS = 50;
+  const SIZE = COLS * ROWS;
 
-  const canvas = document.getElementById("wheel");
-  const stage = canvas.parentElement;
+  const stage = document.querySelector(".stage");
+  const boardEl = document.querySelector(".board");
+  const canvas = document.getElementById("board");
   const ctx = canvas.getContext("2d");
-  const btn = document.getElementById("spin");
-  const out = document.getElementById("result");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const toggleBtn = document.getElementById("toggle");
+  const randomBtn = document.getElementById("random");
+  const clearBtn = document.getElementById("clear");
+  const speedInput = document.getElementById("speed");
+  const speedOut = document.getElementById("speedOut");
+  const genEl = document.getElementById("gen");
+  const popEl = document.getElementById("pop");
 
-  let size = 0;
-  let rot = -SEG / 2;
-  let spinning = false;
+  // 双缓冲：grid 为当前状态，nextGrid 存下一代，避免边算边改
+  let grid = new Uint8Array(SIZE);
+  let nextGrid = new Uint8Array(SIZE);
 
-  function fit() {
+  let generation = 0;
+  let speed = Number(speedInput.value);   // 每秒演化代数
+  let running = false;
+  let rafId = 0;
+  let lastTs = 0;                         // 上一帧时间戳
+  let acc = 0;                            // 时间累加器，用于控制演化频率
+
+  /* ============ 画布尺寸（自适应 + 高 DPI） ============ */
+  function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    size = stage.clientWidth;
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
+    const availW = stage.clientWidth;
+    const availH = stage.clientHeight;
+    if (!availW || !availH) return;
+
+    // 取可用宽高中的较小值，保证棋盘始终是正方形且完整可见
+    const side = Math.max(120, Math.floor(Math.min(availW, availH)));
+
+    boardEl.style.width = side + "px";
+    boardEl.style.height = side + "px";
+
+    // 读取布局后的实际 CSS 尺寸（已扣除边框）
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    if (!cssW || !cssH) return;
+
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    // 之后所有绘制都用 CSS 像素坐标，高清屏由变换矩阵放大
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
+    render();
   }
 
-  function draw() {
-    const r = size / 2;
-    const fs = Math.max(14, size * 0.045);
-    ctx.clearRect(0, 0, size, size);
+  /* ============ 渲染 ============ */
+  function render() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
 
-    for (let i = 0; i < items.length; i++) {
-      const start = -Math.PI / 2 + i * SEG + rot;
+    const cell = w / COLS;
 
-      ctx.beginPath();
-      ctx.moveTo(r, r);
-      ctx.arc(r, r, r - 1, start, start + SEG);
-      ctx.closePath();
-      ctx.fillStyle = FILLS[i % 2];
-      ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.07)";
+    // 背景（死细胞区域）
+    ctx.fillStyle = "#0a0d0a";
+    ctx.fillRect(0, 0, w, h);
+
+    // 淡淡的分隔线，便于肉眼定位格子；格子太小时省略
+    if (cell >= 9) {
+      ctx.strokeStyle = "rgba(255,255,255,.05)";
       ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // 文字始终保持水平，随转盘绕中心公转
-      const mid = start + SEG / 2;
-      const px = r + Math.cos(mid) * r * 0.74;
-      const py = r + Math.sin(mid) * r * 0.74;
-      ctx.fillStyle = "#191919";
-      ctx.font = `600 ${fs}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(items[i], px, py);
-    }
-  }
-
-  function spin() {
-    if (spinning) return;
-    spinning = true;
-    btn.disabled = true;
-    out.textContent = "转起来了…";
-
-    const pick = Math.floor(Math.random() * items.length);
-    const jitter = (Math.random() - 0.5) * SEG * 0.7;
-    const delta = ((-(pick + 0.5) * SEG + jitter - rot) % TAU + TAU) % TAU;
-    const turns = reduce.matches ? 1 : 5 + Math.floor(Math.random() * 2);
-    const from = rot;
-    const to = rot + turns * TAU + delta;
-    const dur = reduce.matches ? 400 : 3600 + Math.random() * 800;
-    const t0 = performance.now();
-
-    function frame(now) {
-      const t = Math.min(1, (now - t0) / dur);
-      const e = 1 - Math.pow(1 - t, 4); // easeOutQuart
-      rot = from + (to - from) * e;
-      draw();
-
-      if (t < 1) {
-        requestAnimationFrame(frame);
-        return;
+      ctx.beginPath();
+      for (let i = 1; i < COLS; i++) {
+        const p = Math.round(i * cell) + 0.5; // +0.5 让 1px 线条不发虚
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, h);
+        ctx.moveTo(0, p);
+        ctx.lineTo(w, p);
       }
-      rot = to % TAU;
-      spinning = false;
-      btn.disabled = false;
-      out.innerHTML = `今天就 <b>${items[pick]}</b>`;
+      ctx.stroke();
     }
 
-    requestAnimationFrame(frame);
+    // 活细胞：留一点间隙，视觉上更像一个个方格
+    const gap = Math.max(1, cell * 0.14);
+    const body = Math.max(1, cell - gap);
+    ctx.fillStyle = "#63f08c";
+
+    for (let y = 0; y < ROWS; y++) {
+      const rowOffset = y * COLS;
+      for (let x = 0; x < COLS; x++) {
+        if (grid[rowOffset + x]) {
+          ctx.fillRect(x * cell + gap / 2, y * cell + gap / 2, body, body);
+        }
+      }
+    }
   }
 
-  btn.addEventListener("click", spin);
-  canvas.addEventListener("click", spin);
-  new ResizeObserver(fit).observe(stage);
-  fit();
+  /* ============ 统计信息 ============ */
+  function updateStats() {
+    let alive = 0;
+    for (let i = 0; i < SIZE; i++) alive += grid[i];
+    genEl.textContent = generation;
+    popEl.textContent = alive;
+  }
+
+  /* ============ 核心：演化一代（B3/S23） ============ */
+  function step() {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        let neighbors = 0;
+
+        // 遍历周围 8 个邻居（上/下/左/右 + 4 个对角）
+        // 对每个邻居都做边界检查：越界的坐标直接跳过，
+        // 相当于把网格外部视为"永远死亡"，不会报错也不会环绕。
+        for (let dy = -1; dy <= 1; dy++) {
+          const ny = y + dy;
+          if (ny < 0 || ny >= ROWS) continue;        // 上下越界
+
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;      // 跳过自身
+            const nx = x + dx;
+            if (nx < 0 || nx >= COLS) continue;      // 左右越界
+            neighbors += grid[ny * COLS + nx];       // 1 = 活，0 = 死
+          }
+        }
+
+        const index = y * COLS + x;
+        const alive = grid[index];
+
+        // 规则 1：活细胞周围有 2 或 3 个活邻居则存活，否则死亡
+        // 规则 2：死细胞周围恰好有 3 个活邻居则复活
+        nextGrid[index] = alive
+          ? (neighbors === 2 || neighbors === 3 ? 1 : 0)
+          : (neighbors === 3 ? 1 : 0);
+      }
+    }
+
+    // 交换缓冲区，避免每帧分配新数组
+    const tmp = grid;
+    grid = nextGrid;
+    nextGrid = tmp;
+
+    generation++;
+    render();
+    updateStats();
+  }
+
+  /* ============ 动画循环（按目标速度演化） ============ */
+  function loop(timestamp) {
+    if (!running) return;
+
+    if (!lastTs) lastTs = timestamp;
+    let dt = timestamp - lastTs;
+    lastTs = timestamp;
+
+    // 切回标签页时可能产生超大间隔，做个上限，避免一次补算太多代
+    if (dt > 250) dt = 250;
+
+    acc += dt;
+    const interval = 1000 / speed;
+
+    let steps = 0;
+    while (acc >= interval && steps < 5) {
+      step();
+      acc -= interval;
+      steps++;
+    }
+
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    lastTs = 0;
+    acc = 0;
+    toggleBtn.textContent = "暂停";
+    toggleBtn.setAttribute("aria-pressed", "true");
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(rafId);
+    toggleBtn.textContent = "开始";
+    toggleBtn.setAttribute("aria-pressed", "false");
+  }
+
+  function toggle() {
+    running ? pause() : start();
+  }
+
+  /* ============ 随机 / 清空 ============ */
+  function randomize() {
+    for (let i = 0; i < SIZE; i++) {
+      grid[i] = Math.random() < 0.2 ? 1 : 0;   // 约 20% 存活
+    }
+    generation = 0;
+    render();
+    updateStats();
+  }
+
+  function clearGrid() {
+    grid.fill(0);
+    generation = 0;
+    render();
+    updateStats();
+  }
+
+  /* ============ 鼠标 / 触摸绘制 ============ */
+  let paintState = null; // 拖动时统一填充的状态：1 画活，0 擦除
+
+  function cellFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+    if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+    return { x, y };
+  }
+
+  function paintAt(x, y, value) {
+    const index = y * COLS + x;
+    if (grid[index] === value) return false;
+    grid[index] = value;
+    return true;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    e.preventDefault();
+
+    const index = cell.y * COLS + cell.x;
+    // 按下时决定本次笔刷是"画"还是"擦"：与当前格子的状态相反
+    paintState = grid[index] ? 0 : 1;
+
+    paintAt(cell.x, cell.y, paintState);
+    // 捕获指针：手指滑出画布后仍能继续绘制
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    render();
+    updateStats();
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (paintState === null) return;
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    if (paintAt(cell.x, cell.y, paintState)) {
+      render();
+      updateStats();
+    }
+  });
+
+  function endPaint() {
+    paintState = null;
+  }
+  canvas.addEventListener("pointerup", endPaint);
+  canvas.addEventListener("pointercancel", endPaint);
+  // 手机上长按画布不弹出系统菜单
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  /* ============ 事件绑定 ============ */
+  toggleBtn.addEventListener("click", toggle);
+  randomBtn.addEventListener("click", randomize);
+  clearBtn.addEventListener("click", clearGrid);
+
+  speedInput.addEventListener("input", () => {
+    speed = Number(speedInput.value);
+    speedOut.textContent = speed;
+    acc = 0; // 速度变化后重新计时，避免瞬间连跳多代
+  });
+
+  // 空格键快捷开始 / 暂停（避免与按钮、输入框自身的行为冲突）
+  window.addEventListener("keydown", (e) => {
+    if (e.code !== "Space") return;
+    const tag = e.target.tagName;
+    if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    e.preventDefault();
+    toggle();
+  });
+
+  // 切到后台自动暂停，省电、避免回来时瞬间快进
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && running) pause();
+  });
+
+  // 自适应尺寸：窗口缩放、横竖屏切换、地址栏收起都会重新计算
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(fitCanvas).observe(stage);
+  }
+  window.addEventListener("resize", fitCanvas);
+  window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 120));
+  // iOS 地址栏变化时 visualViewport 更可靠
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitCanvas);
+  }
+
+  /* ============ 初始化：随机铺一层，等待用户点击开始 ============ */
+  randomize();
+  fitCanvas();
 })();
 </script>
 </body>
