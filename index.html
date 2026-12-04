@@ -2,11 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<!-- viewport-fit=cover：支持刘海屏，配合 env(safe-area-inset-*) 使用 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#07090a" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>康威生命游戏</title>
+<title>康威生命游戏 · 无限网格</title>
 <style>
   :root {
     --bg: #07090a;
@@ -18,18 +17,14 @@
     --dead: #0a0d0a;
   }
 
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
     margin: 0;
-    /* dvh 让页面高度随手机地址栏收缩/展开而变化，避免底部被截断 */
     height: 100vh;
     height: 100dvh;
-    overflow: hidden;                 /* 手机上是单屏应用，不整页滚动 */
-    overscroll-behavior: none;        /* 防止下拉刷新 / 橡皮筋效果 */
+    overflow: hidden;
+    overscroll-behavior: none;
     padding:
       max(12px, env(safe-area-inset-top))
       max(12px, env(safe-area-inset-right))
@@ -46,20 +41,19 @@
     -webkit-font-smoothing: antialiased;
     -webkit-user-select: none;
     user-select: none;
-    -webkit-touch-callout: none;      /* 长按不弹出系统菜单 */
+    -webkit-touch-callout: none;
     -webkit-text-size-adjust: 100%;
   }
 
   .app {
     width: min(100%, 820px);
     height: 100%;
-    min-height: 0;                    /* 允许子项在 flex 中收缩 */
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
-  /* ---------- 顶部信息 ---------- */
   header {
     flex: 0 0 auto;
     display: flex;
@@ -89,7 +83,6 @@
   }
   .stats b { color: var(--text); font-weight: 600; }
 
-  /* ---------- 控制面板 ---------- */
   .toolbar {
     flex: 0 0 auto;
     display: flex;
@@ -101,7 +94,7 @@
     border: 1px solid var(--line);
     border-radius: 14px;
   }
-  button {
+  .toolbar button {
     appearance: none;
     border: 1px solid var(--line);
     background: #161c1a;
@@ -111,19 +104,19 @@
     padding: 9px 18px;
     border-radius: 10px;
     cursor: pointer;
-    touch-action: manipulation;       /* 取消双击缩放等待 */
+    touch-action: manipulation;
     transition: background .18s ease, border-color .18s ease, transform .08s ease;
     white-space: nowrap;
   }
-  button:hover { background: #1d2623; border-color: #33403a; }
-  button:active { transform: translateY(1px); }
-  button.primary {
+  .toolbar button:hover { background: #1d2623; border-color: #33403a; }
+  .toolbar button:active { transform: translateY(1px); }
+  .toolbar button.primary {
     background: var(--alive);
     border-color: var(--alive);
     color: #04120a;
     font-weight: 600;
   }
-  button.primary:hover { background: #7cf7a1; border-color: #7cf7a1; }
+  .toolbar button.primary:hover { background: #7cf7a1; border-color: #7cf7a1; }
 
   .speed {
     display: flex;
@@ -141,7 +134,6 @@
     text-align: right;
   }
 
-  /* 滑块：加大触摸区域与圆点，手指更好拖 */
   input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
@@ -155,37 +147,27 @@
     touch-action: pan-y;
   }
   input[type="range"]::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 2px;
-    background: #2a332e;
+    height: 4px; border-radius: 2px; background: #2a332e;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -8px;
-    border-radius: 50%;
-    background: var(--alive);
+    width: 20px; height: 20px; margin-top: -8px;
+    border-radius: 50%; background: var(--alive);
     box-shadow: 0 0 0 4px rgba(99, 240, 140, .14);
   }
   input[type="range"]::-moz-range-track {
-    height: 4px;
-    border-radius: 2px;
-    background: #2a332e;
+    height: 4px; border-radius: 2px; background: #2a332e;
   }
   input[type="range"]::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border: 0;
-    border-radius: 50%;
+    width: 20px; height: 20px; border: 0; border-radius: 50%;
     background: var(--alive);
     box-shadow: 0 0 0 4px rgba(99, 240, 140, .14);
   }
 
-  /* ---------- 棋盘区域 ---------- */
+  /* ---------- 棋盘 ---------- */
   .stage {
     flex: 1 1 auto;
-    min-height: 0;                    /* 关键：让棋盘能随窗口高度收缩 */
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -193,7 +175,7 @@
   .board {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1;              /* JS 未生效时的兜底 */
+    aspect-ratio: 1 / 1;
     border-radius: 16px;
     overflow: hidden;
     border: 1px solid var(--line);
@@ -202,13 +184,62 @@
       0 24px 60px -30px rgba(0, 0, 0, .9),
       inset 0 0 0 1px rgba(255, 255, 255, .02);
   }
-  canvas {
+  #board {
     display: block;
     width: 100%;
     height: 100%;
-    touch-action: none;               /* 拖动绘制时不滚动页面 */
+    touch-action: none;   /* 关键：禁止浏览器接管手势，双指/拖动都归我们 */
     cursor: crosshair;
   }
+
+  /* 放大镜：手指按住时显示，解决手机上点不准格子的问题 */
+  #loupe {
+    position: absolute;
+    left: 0; top: 0;
+    width: 132px; height: 132px;
+    border-radius: 50%;
+    display: none;
+    pointer-events: none;
+    z-index: 5;
+    background: var(--dead);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, .18),
+      0 0 0 4px rgba(7, 9, 10, .65),
+      0 16px 34px rgba(0, 0, 0, .6);
+  }
+  #loupe.show { display: block; }
+
+  /* 右下角视角按钮 */
+  .viewctrl {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .viewctrl button {
+    appearance: none;
+    width: 42px; height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #2c3531;
+    background: rgba(16, 20, 19, .84);
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: transform .1s ease, background .18s ease;
+  }
+  .viewctrl button:hover { background: rgba(30, 38, 34, .92); }
+  .viewctrl button:active { transform: scale(.92); }
+  .viewctrl button svg { width: 18px; height: 18px; }
 
   .hint {
     flex: 0 0 auto;
@@ -219,25 +250,18 @@
     letter-spacing: .02em;
   }
 
-  /* ---------- 手机竖屏：按钮铺满一行，速度独占一行 ---------- */
   @media (max-width: 600px) {
     .toolbar { gap: 8px; padding: 8px; border-radius: 12px; }
     .toolbar button {
       flex: 1 1 0;
-      min-height: 46px;               /* 满足 44px 可点区域 */
+      min-height: 46px;
       padding: 0 10px;
       font-size: 14px;
     }
-    .speed {
-      width: 100%;
-      margin-left: 0;
-      gap: 8px;
-      min-height: 40px;
-    }
+    .speed { width: 100%; margin-left: 0; gap: 8px; min-height: 40px; }
     .speed input[type="range"] { width: auto; }
   }
 
-  /* ---------- 横屏 / 矮屏幕：压缩次要信息 ---------- */
   @media (max-height: 560px) {
     .hint { display: none; }
     h1 span { display: none; }
@@ -248,9 +272,9 @@
 <body>
   <div class="app">
     <header>
-      <h1>康威生命游戏<span>B3 / S23</span></h1>
+      <h1>康威生命游戏<span>B3 / S23 · 无限网格</span></h1>
       <p class="stats">
-        第 <b id="gen">0</b> 代 · 存活 <b id="pop">0</b> · 50 × 50
+        第 <b id="gen">0</b> 代 · 存活 <b id="pop">0</b> · <b id="zoom">16</b> px/格
       </p>
     </header>
 
@@ -268,26 +292,36 @@
 
     <div class="stage">
       <div class="board">
-        <canvas id="board" aria-label="生命游戏网格，点按或拖动可绘制细胞"></canvas>
+        <canvas id="board" aria-label="生命游戏无限网格，点按切换细胞，拖动绘制，双指缩放平移"></canvas>
+        <canvas id="loupe" aria-hidden="true"></canvas>
+        <div class="viewctrl">
+          <button id="zoomIn" type="button" title="放大" aria-label="放大">+</button>
+          <button id="zoomOut" type="button" title="缩小" aria-label="缩小">−</button>
+          <button id="resetView" type="button" title="回到内容" aria-label="回到内容">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
-    <p class="hint">点按 / 拖动格子绘制 · 空格键开始或暂停</p>
+    <p class="hint">点按切换 · 拖动绘制 · 双指缩放平移（电脑：滚轮缩放，右键拖动平移）</p>
   </div>
 
 <script>
 (() => {
   "use strict";
 
-  /* ============ 基础配置 ============ */
-  const COLS = 50;
-  const ROWS = 50;
-  const SIZE = COLS * ROWS;
-
+  /* ============ 元素与常量 ============ */
   const stage = document.querySelector(".stage");
   const boardEl = document.querySelector(".board");
   const canvas = document.getElementById("board");
   const ctx = canvas.getContext("2d");
+  const loupe = document.getElementById("loupe");
+  const lctx = loupe.getContext("2d");
+
   const toggleBtn = document.getElementById("toggle");
   const randomBtn = document.getElementById("random");
   const clearBtn = document.getElementById("clear");
@@ -295,17 +329,48 @@
   const speedOut = document.getElementById("speedOut");
   const genEl = document.getElementById("gen");
   const popEl = document.getElementById("pop");
+  const zoomEl = document.getElementById("zoom");
 
-  // 双缓冲：grid 为当前状态，nextGrid 存下一代，避免边算边改
-  let grid = new Uint8Array(SIZE);
-  let nextGrid = new Uint8Array(SIZE);
+  const MIN_SCALE = 4;    // 最小 4px/格
+  const MAX_SCALE = 60;   // 最大 60px/格
+  const TAU = Math.PI * 2;
+  const LOUPE_SIZE = 132;
+  const LOUPE_ZOOM = 20;  // 放大镜里每格 20px
+
+  /* ============ 状态 ============ */
+  // 无限网格用稀疏 Map 存储活细胞：键 "x,y" -> {x, y}
+  // 只保存活细胞，坐标可正可负，四周没有边界。
+  let live = new Map();
 
   let generation = 0;
-  let speed = Number(speedInput.value);   // 每秒演化代数
+  let speed = Number(speedInput.value);
   let running = false;
   let rafId = 0;
-  let lastTs = 0;                         // 上一帧时间戳
-  let acc = 0;                            // 时间累加器，用于控制演化频率
+  let lastTs = 0;
+  let acc = 0;
+
+  // 相机：cam.x / cam.y 是屏幕中心对应的世界坐标，cam.scale 是每格像素数
+  const cam = { x: 0, y: 0, scale: 16 };
+
+  /* ============ 工具函数 ============ */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const keyOf = (x, y) => x + "," + y;
+  const isAlive = (x, y) => live.has(keyOf(x, y));
+
+  function setCell(x, y, alive) {
+    const k = keyOf(x, y);
+    if (alive) {
+      if (!live.has(k)) { live.set(k, { x, y }); return true; }
+    } else if (live.delete(k)) {
+      return true;
+    }
+    return false;
+  }
+
+  function toggleCell(x, y) {
+    setCell(x, y, !isAlive(x, y));
+    afterEdit();
+  }
 
   /* ============ 画布尺寸（自适应 + 高 DPI） ============ */
   function fitCanvas() {
@@ -314,130 +379,149 @@
     const availH = stage.clientHeight;
     if (!availW || !availH) return;
 
-    // 取可用宽高中的较小值，保证棋盘始终是正方形且完整可见
-    const side = Math.max(120, Math.floor(Math.min(availW, availH)));
-
+    const side = Math.max(160, Math.floor(Math.min(availW, availH)));
     boardEl.style.width = side + "px";
     boardEl.style.height = side + "px";
 
-    // 读取布局后的实际 CSS 尺寸（已扣除边框）
-    const cssW = canvas.clientWidth;
-    const cssH = canvas.clientHeight;
-    if (!cssW || !cssH) return;
-
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
-    // 之后所有绘制都用 CSS 像素坐标，高清屏由变换矩阵放大
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    render();
-  }
-
-  /* ============ 渲染 ============ */
-  function render() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
 
-    const cell = w / COLS;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 背景（死细胞区域）
-    ctx.fillStyle = "#0a0d0a";
-    ctx.fillRect(0, 0, w, h);
+    loupe.width = Math.round(LOUPE_SIZE * dpr);
+    loupe.height = Math.round(LOUPE_SIZE * dpr);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 淡淡的分隔线，便于肉眼定位格子；格子太小时省略
-    if (cell >= 9) {
-      ctx.strokeStyle = "rgba(255,255,255,.05)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 1; i < COLS; i++) {
-        const p = Math.round(i * cell) + 0.5; // +0.5 让 1px 线条不发虚
-        ctx.moveTo(p, 0);
-        ctx.lineTo(p, h);
-        ctx.moveTo(0, p);
-        ctx.lineTo(w, p);
+    render();
+  }
+
+  /* ============ 通用场景绘制（主画布和放大镜共用） ============ */
+  function paintScene(g, w, h, centerX, centerY, scale, highlight) {
+    // 背景
+    g.fillStyle = "#0a0d0a";
+    g.fillRect(0, 0, w, h);
+
+    // 网格线：只画视口内的线，无限网格也能一直铺满
+    if (scale >= 5) {
+      g.strokeStyle = "rgba(255,255,255,.055)";
+      g.lineWidth = 1;
+      g.beginPath();
+      const left = Math.floor(centerX - w / (2 * scale));
+      const right = Math.ceil(centerX + w / (2 * scale));
+      const top = Math.floor(centerY - h / (2 * scale));
+      const bottom = Math.ceil(centerY + h / (2 * scale));
+      for (let x = left; x <= right; x++) {
+        const sx = Math.round((x - centerX) * scale + w / 2) + 0.5;
+        g.moveTo(sx, 0);
+        g.lineTo(sx, h);
       }
-      ctx.stroke();
+      for (let y = top; y <= bottom; y++) {
+        const sy = Math.round((y - centerY) * scale + h / 2) + 0.5;
+        g.moveTo(0, sy);
+        g.lineTo(w, sy);
+      }
+      g.stroke();
+
+      // 原点坐标轴，方便知道自己在无限网格的哪里
+      g.strokeStyle = "rgba(99,240,140,.16)";
+      const ax = Math.round((0 - centerX) * scale + w / 2) + 0.5;
+      const ay = Math.round((0 - centerY) * scale + h / 2) + 0.5;
+      g.beginPath();
+      if (ax > 0 && ax < w) { g.moveTo(ax, 0); g.lineTo(ax, h); }
+      if (ay > 0 && ay < h) { g.moveTo(0, ay); g.lineTo(w, ay); }
+      g.stroke();
     }
 
-    // 活细胞：留一点间隙，视觉上更像一个个方格
-    const gap = Math.max(1, cell * 0.14);
-    const body = Math.max(1, cell - gap);
-    ctx.fillStyle = "#63f08c";
+    // 活细胞（遍历稀疏集合，视口外的直接跳过）
+    const gap = Math.max(1, scale * 0.14);
+    const body = Math.max(1, scale - gap);
+    g.fillStyle = "#63f08c";
+    for (const c of live.values()) {
+      const sx = (c.x - centerX) * scale + w / 2;
+      const sy = (c.y - centerY) * scale + h / 2;
+      if (sx < -scale || sy < -scale || sx > w || sy > h) continue;
+      g.fillRect(sx + gap / 2, sy + gap / 2, body, body);
+    }
 
-    for (let y = 0; y < ROWS; y++) {
-      const rowOffset = y * COLS;
-      for (let x = 0; x < COLS; x++) {
-        if (grid[rowOffset + x]) {
-          ctx.fillRect(x * cell + gap / 2, y * cell + gap / 2, body, body);
-        }
-      }
+    // 放大镜里高亮当前格子
+    if (highlight) {
+      const hx = (highlight.x - centerX) * scale + w / 2;
+      const hy = (highlight.y - centerY) * scale + h / 2;
+      g.fillStyle = "rgba(255,255,255,.16)";
+      g.fillRect(hx, hy, scale, scale);
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = 2;
+      g.strokeRect(hx + 1, hy + 1, scale - 2, scale - 2);
     }
   }
 
-  /* ============ 统计信息 ============ */
+  function render() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    paintScene(ctx, w, h, cam.x, cam.y, cam.scale, null);
+  }
+
   function updateStats() {
-    let alive = 0;
-    for (let i = 0; i < SIZE; i++) alive += grid[i];
     genEl.textContent = generation;
-    popEl.textContent = alive;
+    popEl.textContent = live.size;
+    zoomEl.textContent = Math.round(cam.scale);
   }
 
-  /* ============ 核心：演化一代（B3/S23） ============ */
-  function step() {
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        let neighbors = 0;
-
-        // 遍历周围 8 个邻居（上/下/左/右 + 4 个对角）
-        // 对每个邻居都做边界检查：越界的坐标直接跳过，
-        // 相当于把网格外部视为"永远死亡"，不会报错也不会环绕。
-        for (let dy = -1; dy <= 1; dy++) {
-          const ny = y + dy;
-          if (ny < 0 || ny >= ROWS) continue;        // 上下越界
-
-          for (let dx = -1; dx <= 1; dx++) {
-            if (dx === 0 && dy === 0) continue;      // 跳过自身
-            const nx = x + dx;
-            if (nx < 0 || nx >= COLS) continue;      // 左右越界
-            neighbors += grid[ny * COLS + nx];       // 1 = 活，0 = 死
-          }
-        }
-
-        const index = y * COLS + x;
-        const alive = grid[index];
-
-        // 规则 1：活细胞周围有 2 或 3 个活邻居则存活，否则死亡
-        // 规则 2：死细胞周围恰好有 3 个活邻居则复活
-        nextGrid[index] = alive
-          ? (neighbors === 2 || neighbors === 3 ? 1 : 0)
-          : (neighbors === 3 ? 1 : 0);
-      }
-    }
-
-    // 交换缓冲区，避免每帧分配新数组
-    const tmp = grid;
-    grid = nextGrid;
-    nextGrid = tmp;
-
-    generation++;
+  function afterEdit() {
     render();
     updateStats();
   }
 
-  /* ============ 动画循环（按目标速度演化） ============ */
+  /* ============ 核心：演化一代（B3/S23，无限空间） ============ */
+  function step() {
+    // 1. 统计每个"有活邻居的格子"周围活细胞数量
+    //    稀疏做法：只遍历活细胞，把它周围 8 个位置计数 +1。
+    //    这样不需要遍历整个平面，坐标可正可负，也没有边界问题。
+    const counts = new Map();
+
+    for (const c of live.values()) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;  // 跳过自身
+          const nx = c.x + dx;
+          const ny = c.y + dy;
+          const k = keyOf(nx, ny);
+          const entry = counts.get(k);
+          if (entry) entry.n++;
+          else counts.set(k, { n: 1, x: nx, y: ny });
+        }
+      }
+    }
+
+    // 2. 应用规则：
+    //    - 活细胞：邻居 2 或 3 个则存活，否则死亡
+    //    - 死细胞：邻居恰好 3 个则复活
+    const next = new Map();
+    for (const [k, e] of counts) {
+      if (e.n === 3 || (e.n === 2 && live.has(k))) {
+        next.set(k, { x: e.x, y: e.y });
+      }
+    }
+
+    live = next;
+    generation++;
+  }
+
+  /* ============ 动画循环 ============ */
   function loop(timestamp) {
     if (!running) return;
 
     if (!lastTs) lastTs = timestamp;
     let dt = timestamp - lastTs;
     lastTs = timestamp;
-
-    // 切回标签页时可能产生超大间隔，做个上限，避免一次补算太多代
     if (dt > 250) dt = 250;
 
     acc += dt;
     const interval = 1000 / speed;
-
     let steps = 0;
     while (acc >= interval && steps < 5) {
       step();
@@ -446,6 +530,7 @@
     }
 
     render();
+    updateStats();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -467,118 +552,404 @@
     toggleBtn.setAttribute("aria-pressed", "false");
   }
 
-  function toggle() {
+  function toggleRun() {
     running ? pause() : start();
+  }
+
+  /* ============ 相机操作 ============ */
+  function defaultScale() {
+    const w = canvas.clientWidth || 360;
+    return clamp(w / 38, 12, 20);
+  }
+
+  function screenToWorld(sx, sy) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    return {
+      wx: (sx - w / 2) / cam.scale + cam.x,
+      wy: (sy - h / 2) / cam.scale + cam.y
+    };
+  }
+
+  function zoomAt(sx, sy, factor) {
+    const before = screenToWorld(sx, sy);
+    cam.scale = clamp(cam.scale * factor, MIN_SCALE, MAX_SCALE);
+    const after = screenToWorld(sx, sy);
+    // 调整相机，让光标/手指下的世界点保持不动
+    cam.x += before.wx - after.wx;
+    cam.y += before.wy - after.wy;
+    render();
+    updateStats();
+  }
+
+  // 把视野移到所有活细胞的外接矩形
+  function fitToContent() {
+    if (live.size === 0) {
+      cam.x = 0;
+      cam.y = 0;
+      cam.scale = defaultScale();
+      afterEdit();
+      return;
+    }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const c of live.values()) {
+      if (c.x < minX) minX = c.x;
+      if (c.x > maxX) maxX = c.x;
+      if (c.y < minY) minY = c.y;
+      if (c.y > maxY) maxY = c.y;
+    }
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const pad = 3;
+    const bw = maxX - minX + 1 + pad * 2;
+    const bh = maxY - minY + 1 + pad * 2;
+    cam.scale = clamp(Math.min(w / bw, h / bh), MIN_SCALE, MAX_SCALE);
+    cam.x = (minX + maxX + 1) / 2;
+    cam.y = (minY + maxY + 1) / 2;
+    afterEdit();
   }
 
   /* ============ 随机 / 清空 ============ */
   function randomize() {
-    for (let i = 0; i < SIZE; i++) {
-      grid[i] = Math.random() < 0.2 ? 1 : 0;   // 约 20% 存活
+    live.clear();
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+
+    // 只在当前可见范围（稍微外扩）内随机铺 20%
+    const x0 = Math.floor(cam.x - w / (2 * cam.scale)) - 2;
+    const x1 = Math.ceil(cam.x + w / (2 * cam.scale)) + 2;
+    const y0 = Math.floor(cam.y - h / (2 * cam.scale)) - 2;
+    const y1 = Math.ceil(cam.y + h / (2 * cam.scale)) + 2;
+
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (Math.random() < 0.2) live.set(keyOf(x, y), { x, y });
+      }
     }
+
     generation = 0;
-    render();
-    updateStats();
+    afterEdit();
   }
 
   function clearGrid() {
-    grid.fill(0);
+    live.clear();
     generation = 0;
+    afterEdit();
+  }
+
+  /* ============ 放大镜 ============ */
+  function drawLoupe(cell) {
+    const r = LOUPE_SIZE / 2;
+    lctx.save();
+    lctx.beginPath();
+    lctx.arc(r, r, r, 0, TAU);
+    lctx.clip();
+    paintScene(lctx, LOUPE_SIZE, LOUPE_SIZE, cell.x + 0.5, cell.y + 0.5, LOUPE_ZOOM, cell);
+    lctx.restore();
+  }
+
+  // 放大镜跟随手指，放在手指上方（上方放不下则放下方）
+  function positionLoupe(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const half = LOUPE_SIZE / 2;
+    let cx = px;
+    let cy = py - 96;
+    if (cy < half + 8) cy = py + 96;
+    cx = clamp(cx, half + 8, rect.width - half - 8);
+    cy = clamp(cy, half + 8, rect.height - half - 8);
+    loupe.style.left = cx + "px";
+    loupe.style.top = cy + "px";
+    loupe.style.transform = "translate(-50%, -50%)";
+  }
+
+  function showLoupe(cell, clientX, clientY) {
+    loupe.classList.add("show");
+    positionLoupe(clientX, clientY);
+    drawLoupe(cell);
+  }
+
+  function hideLoupe() {
+    loupe.classList.remove("show");
+  }
+
+  /* ============ 输入：鼠标 + 触摸 ============ */
+  const pointers = new Map();   // pointerId -> {x, y}
+  let touchOp = null;           // 单指操作
+  let mouseOp = null;           // 鼠标绘制
+  let mousePan = null;          // 右键/中键平移
+  let gesture = null;           // 双指缩放平移
+  let suppress = false;         // 双指手势结束后，剩余手指不再绘制
+
+  function toLocal(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function cellAtClient(clientX, clientY) {
+    const p = toLocal(clientX, clientY);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (p.x < 0 || p.y < 0 || p.x >= w || p.y >= h) return null;
+    const wx = (p.x - w / 2) / cam.scale + cam.x;
+    const wy = (p.y - h / 2) / cam.scale + cam.y;
+    return { x: Math.floor(wx), y: Math.floor(wy) };
+  }
+
+  // Bresenham：拖动时把两个格子之间的路径补齐，快速滑动也不断线
+  function paintLine(x0, y0, x1, y1, brush) {
+    let dx = Math.abs(x1 - x0);
+    let sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0);
+    let sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    let changed = false;
+
+    for (;;) {
+      if (setCell(x0, y0, brush)) changed = true;
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+    return changed;
+  }
+
+  function cancelTouchOp() {
+    touchOp = null;
+    hideLoupe();
+  }
+
+  function beginGesture() {
+    const pts = [...pointers.values()];
+    if (pts.length < 2) return;
+    const a = pts[0], b = pts[1];
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const local = toLocal(midX, midY);
+    gesture = {
+      d0: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      s0: cam.scale,
+      world: screenToWorld(local.x, local.y)
+    };
+  }
+
+  function updateGesture() {
+    const pts = [...pointers.values()];
+    if (pts.length < 2 || !gesture) return;
+    const a = pts[0], b = pts[1];
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+
+    // 缩放
+    cam.scale = clamp(gesture.s0 * (d / gesture.d0), MIN_SCALE, MAX_SCALE);
+
+    // 让手势开始时中点下的世界点始终跟手（于是同时实现了平移）
+    const local = toLocal(midX, midY);
+    cam.x = gesture.world.wx - (local.x - canvas.clientWidth / 2) / cam.scale;
+    cam.y = gesture.world.wy - (local.y - canvas.clientHeight / 2) / cam.scale;
+
     render();
     updateStats();
-  }
-
-  /* ============ 鼠标 / 触摸绘制 ============ */
-  let paintState = null; // 拖动时统一填充的状态：1 画活，0 擦除
-
-  function cellFromEvent(e) {
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
-    const y = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
-    if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
-    return { x, y };
-  }
-
-  function paintAt(x, y, value) {
-    const index = y * COLS + x;
-    if (grid[index] === value) return false;
-    grid[index] = value;
-    return true;
   }
 
   canvas.addEventListener("pointerdown", (e) => {
-    const cell = cellFromEvent(e);
-    if (!cell) return;
-    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
-    const index = cell.y * COLS + cell.x;
-    // 按下时决定本次笔刷是"画"还是"擦"：与当前格子的状态相反
-    paintState = grid[index] ? 0 : 1;
+    if (e.pointerType === "mouse") {
+      if (e.button === 0) {
+        // 鼠标：按下立即切换，随后拖动继续绘制
+        const c = cellAtClient(e.clientX, e.clientY);
+        if (!c) return;
+        mouseOp = { brush: isAlive(c.x, c.y) ? 0 : 1, last: c };
+        setCell(c.x, c.y, mouseOp.brush);
+        afterEdit();
+      } else {
+        // 右键 / 中键：平移
+        mousePan = { x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
 
-    paintAt(cell.x, cell.y, paintState);
-    // 捕获指针：手指滑出画布后仍能继续绘制
-    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
-    render();
-    updateStats();
-  });
+    // 触摸 / 手写笔
+    if (suppress) return;
 
-  canvas.addEventListener("pointermove", (e) => {
-    if (paintState === null) return;
-    const cell = cellFromEvent(e);
-    if (!cell) return;
-    if (paintAt(cell.x, cell.y, paintState)) {
-      render();
-      updateStats();
+    if (pointers.size === 1) {
+      const c = cellAtClient(e.clientX, e.clientY);
+      if (!c) return;
+      // 先不落子：等松手时才算"点按"，期间可以滑动修正位置
+      touchOp = {
+        startX: e.clientX,
+        startY: e.clientY,
+        cell: c,
+        last: c,
+        painting: false,
+        brush: 1
+      };
+      showLoupe(c, e.clientX, e.clientY);
+    } else if (pointers.size === 2) {
+      cancelTouchOp();
+      beginGesture();
     }
   });
 
-  function endPaint() {
-    paintState = null;
+  canvas.addEventListener("pointermove", (e) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX;
+    p.y = e.clientY;
+
+    if (e.pointerType === "mouse") {
+      if (mousePan) {
+        const dx = e.clientX - mousePan.x;
+        const dy = e.clientY - mousePan.y;
+        cam.x -= dx / cam.scale;
+        cam.y -= dy / cam.scale;
+        mousePan.x = e.clientX;
+        mousePan.y = e.clientY;
+        render();
+      } else if (mouseOp) {
+        const c = cellAtClient(e.clientX, e.clientY);
+        if (!c) return;
+        if (paintLine(mouseOp.last.x, mouseOp.last.y, c.x, c.y, mouseOp.brush)) {
+          afterEdit();
+        }
+        mouseOp.last = c;
+      }
+      return;
+    }
+
+    if (gesture && pointers.size >= 2) {
+      updateGesture();
+      return;
+    }
+
+    if (touchOp && pointers.size === 1) {
+      const c = cellAtClient(e.clientX, e.clientY);
+      if (!c) return;
+      touchOp.cell = c;
+      positionLoupe(e.clientX, e.clientY);
+      drawLoupe(c);
+
+      if (!touchOp.painting) {
+        const dist = Math.hypot(e.clientX - touchOp.startX, e.clientY - touchOp.startY);
+        if (dist > 10) {
+          // 移动超过阈值 → 进入绘制模式，笔刷取起始格的反状态
+          touchOp.painting = true;
+          touchOp.brush = isAlive(touchOp.last.x, touchOp.last.y) ? 0 : 1;
+          paintLine(touchOp.last.x, touchOp.last.y, c.x, c.y, touchOp.brush);
+          touchOp.last = c;
+          afterEdit();
+        }
+      } else if (paintLine(touchOp.last.x, touchOp.last.y, c.x, c.y, touchOp.brush)) {
+        touchOp.last = c;
+        afterEdit();
+      } else {
+        touchOp.last = c;
+      }
+    }
+  });
+
+  function onPointerEnd(e) {
+    pointers.delete(e.pointerId);
+
+    if (e.pointerType === "mouse") {
+      mouseOp = null;
+      mousePan = null;
+      return;
+    }
+
+    if (gesture) {
+      if (pointers.size < 2) {
+        gesture = null;
+        suppress = true;   // 手势结束，剩余手指不要误画
+      }
+    } else if (touchOp) {
+      if (!touchOp.painting) {
+        // 纯点按：在松手位置切换格子（放大镜保证了精度）
+        const c = touchOp.cell;
+        setCell(c.x, c.y, !isAlive(c.x, c.y));
+        afterEdit();
+      }
+      touchOp = null;
+      hideLoupe();
+    }
+
+    if (pointers.size === 0) suppress = false;
   }
-  canvas.addEventListener("pointerup", endPaint);
-  canvas.addEventListener("pointercancel", endPaint);
-  // 手机上长按画布不弹出系统菜单
+
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  /* ============ 事件绑定 ============ */
-  toggleBtn.addEventListener("click", toggle);
+  // 滚轮缩放（触控板双指捏合也会以 wheel 事件到达）
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const p = toLocal(e.clientX, e.clientY);
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    zoomAt(p.x, p.y, factor);
+  }, { passive: false });
+
+  /* ============ 工具栏 ============ */
+  toggleBtn.addEventListener("click", toggleRun);
   randomBtn.addEventListener("click", randomize);
   clearBtn.addEventListener("click", clearGrid);
+
+  document.getElementById("zoomIn").addEventListener("click", () => {
+    zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.3);
+  });
+  document.getElementById("zoomOut").addEventListener("click", () => {
+    zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.3);
+  });
+  document.getElementById("resetView").addEventListener("click", fitToContent);
 
   speedInput.addEventListener("input", () => {
     speed = Number(speedInput.value);
     speedOut.textContent = speed;
-    acc = 0; // 速度变化后重新计时，避免瞬间连跳多代
+    acc = 0;
   });
 
-  // 空格键快捷开始 / 暂停（避免与按钮、输入框自身的行为冲突）
   window.addEventListener("keydown", (e) => {
-    if (e.code !== "Space") return;
     const tag = e.target.tagName;
     if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    e.preventDefault();
-    toggle();
+    if (e.code === "Space") {
+      e.preventDefault();
+      toggleRun();
+    } else if (e.key === "+" || e.key === "=") {
+      zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.3);
+    } else if (e.key === "-" || e.key === "_") {
+      zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.3);
+    } else if (e.key === "0") {
+      fitToContent();
+    }
   });
 
-  // 切到后台自动暂停，省电、避免回来时瞬间快进
+  // 切到后台自动暂停，省电
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && running) pause();
   });
 
-  // 自适应尺寸：窗口缩放、横竖屏切换、地址栏收起都会重新计算
+  /* ============ 自适应 ============ */
   if ("ResizeObserver" in window) {
     new ResizeObserver(fitCanvas).observe(stage);
   }
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 120));
-  // iOS 地址栏变化时 visualViewport 更可靠
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitCanvas);
   }
 
-  /* ============ 初始化：随机铺一层，等待用户点击开始 ============ */
-  randomize();
+  /* ============ 初始化 ============ */
   fitCanvas();
+  cam.scale = defaultScale();
+  randomize();
+  updateStats();
 })();
 </script>
 </body>
